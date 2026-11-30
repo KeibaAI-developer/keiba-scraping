@@ -31,8 +31,8 @@ _RACE_HEADER_MARK = "該当レース"
 _COUNTRY_HEADER_MARK = "調教国"
 # レーティングの値が無いことを表すセルの文字列
 _NO_VALUE_TEXTS = frozenset({"", "-", "ー", "―"})
-# 距離区分。SMILE の1文字を「,」か「-」でつなぎ、芝の印「(T)」かダートの印「(D)」が続くことがある
-_CATEGORY_SOURCE = r"[SMILE](?:[,-][SMILE])*(?:\([TD]\))?"
+# 距離区分。SMILE の1文字を「,」「-」「/」でつなぎ、芝の印「(T)」かダートの印「(D)」が続くことがある
+_CATEGORY_SOURCE = r"[SMILE](?:[,/-][SMILE])*(?:\([TD]\))?"
 _CATEGORY_PATTERN = re.compile(rf"^{_CATEGORY_SOURCE}$")
 # 距離区分に紛れることがある、ラテン文字と同じ形のキリル文字（例: 「124 М」の「М」は U+041C）
 _CATEGORY_HOMOGLYPHS = str.maketrans({"\u041c": "M"})
