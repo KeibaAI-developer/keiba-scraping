@@ -41,9 +41,12 @@ def laptime() -> pd.DataFrame:
 
 
 class _AlteredOcr:
-    """RapidOCR の読み取り結果のうち、ある文字列の最初の1つだけを差し替えるOCR"""
+    """RapidOCR の読み取り結果のうち、ある文字列の最初の1つだけを差し替えるOCR
 
-    def __init__(self, old: str, new: str) -> None:
+    new が None の場合は、その文字列を読み落としたことにする。
+    """
+
+    def __init__(self, old: str, new: str | None) -> None:
         self._engine = RapidOCR()
         self._old = old
         self._new = new
@@ -54,8 +57,10 @@ class _AlteredOcr:
         altered = []
         for points, text, score in result or []:
             if text == self._old and not self._replaced:
-                text = self._new
                 self._replaced = True
+                if self._new is None:
+                    continue
+                text = self._new
             altered.append([points, text, score])
         return altered, elapse
 
@@ -142,6 +147,8 @@ def test_get_laptime_not_pdf_raises_parse_error() -> None:
         ("1:00.8", "1:06.8", "1000m通過"),
         # 走破タイムが「分:秒」で読めない
         ("2:22.7", "2.22.7", "分:秒"),
+        # 3着の着順を4と読み違えると、同着でないのに着順が飛ぶ
+        ("3", "4", "着順"),
     ],
 )
 def test_get_laptime_misread_raises_parse_error(old: str, new: str, message: str) -> None:
@@ -150,5 +157,16 @@ def test_get_laptime_misread_raises_parse_error(old: str, new: str, message: str
     with (
         patch("scraping.jra_laptime.RapidOCR", return_value=_AlteredOcr(old, new)),
         pytest.raises(ParseError, match=message),
+    ):
+        scraper.get_laptime()
+
+
+def test_get_laptime_missing_row_raises_parse_error() -> None:
+    """最初の区間ラップを読み落として行が抜けた場合にParseErrorが発生すること"""
+    scraper, _ = create_scraper_with_mock(load_pdf(FIXTURE_JC_2026))
+    # 「13.0」は5着と9着の200mの区間ラップ
+    with (
+        patch("scraping.jra_laptime.RapidOCR", return_value=_AlteredOcr("13.0", None)),
+        pytest.raises(ParseError, match="読み落とした行"),
     ):
         scraper.get_laptime()

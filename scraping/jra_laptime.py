@@ -283,8 +283,9 @@ def _find_grid(boxes: Sequence[_Box]) -> _Grid:
 
     区間ラップの見出し（「200m」など）は、各馬の表とその下のハロンタイムの両方にある。
     上にある方を各馬の表の見出しとし、下にある方を各馬の表の下端とする。
-    各馬の行は、最初の区間ラップの列の値の位置で決める。着順の列は、馬番の列より左にある
-    整数の位置で決める。
+    各馬の行は、最初の区間ラップの列の値の位置で決める。最初の区間ラップを読み落とした行が
+    無いように、走破タイム・1000m通過（「分:秒」の値）がすべてどれかの行に入ることを確かめる。
+    着順の列は、馬番の列より左にある整数の位置で決める。
 
     Raises:
         ParseError: 見出しや行が見つからない場合
@@ -312,6 +313,15 @@ def _find_grid(boxes: Sequence[_Box]) -> _Grid:
     if len(row_cys) < 2:
         raise ParseError(f"各馬の行が2行以上見つかりません: {len(row_cys)}行")
     row_half_height = statistics.median(b - a for a, b in zip(row_cys, row_cys[1:])) / 2
+    orphan_times = [
+        b.text
+        for b in boxes
+        if top < b.cy < bottom
+        and _TIME_PATTERN.match(b.text)
+        and all(abs(b.cy - cy) >= row_half_height for cy in row_cys)
+    ]
+    if orphan_times:
+        raise ParseError(f"最初の区間ラップを読み落とした行があります: {orphan_times}")
 
     umaban_headers = [
         b
@@ -495,7 +505,12 @@ def _validate(df: pd.DataFrame, lap_columns: list[str]) -> None:
         ParseError: 着順・馬番の並びがおかしい場合と、値どうしが合わない場合
     """
     ranks = df["着順"].tolist()
-    if ranks[0] != 1 or ranks != sorted(ranks):
+    # 同着は同じ着順が続き、その次は同着の頭数だけ飛ぶ（1, 2, 2, 4）
+    expected_ranks = [
+        rank if index > 0 and rank == ranks[index - 1] else index + 1
+        for index, rank in enumerate(ranks)
+    ]
+    if ranks != expected_ranks:
         raise ParseError(f"着順が1から順に並んでいません: {ranks}")
     umaban = df["馬番"].tolist()
     if len(set(umaban)) != len(umaban) or not all(1 <= n <= 18 for n in umaban):
