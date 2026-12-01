@@ -161,13 +161,13 @@ def test_get_laptime_misread_raises_parse_error(old: str, new: str, message: str
         scraper.get_laptime()
 
 
-def test_get_laptime_missing_row_raises_parse_error() -> None:
-    """最初の区間ラップを読み落として行が抜けた場合にParseErrorが発生すること"""
+def test_get_laptime_missing_first_lap_raises_parse_error() -> None:
+    """1頭の最初の区間ラップを読み落とした場合にParseErrorが発生すること"""
     scraper, _ = create_scraper_with_mock(load_pdf(FIXTURE_JC_2026))
     # 「13.0」は5着と9着の200mの区間ラップ
     with (
         patch("scraping.jra_laptime.RapidOCR", return_value=_AlteredOcr("13.0", None)),
-        pytest.raises(ParseError, match="読み落とした行"),
+        pytest.raises(ParseError, match="200mの区間ラップ"),
     ):
         scraper.get_laptime()
 

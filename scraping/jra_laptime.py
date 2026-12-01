@@ -301,8 +301,9 @@ def _find_grid(boxes: Sequence[_Box]) -> _Grid:
 
     区間ラップの見出し（「200m」など）は、各馬の表とその下のハロンタイムの両方にある。
     上にある方を各馬の表の見出しとし、下にある方を各馬の表の下端とする。
-    各馬の行は、最初の区間ラップの列の値の位置で決める。最初の区間ラップを読み落とした行が
-    無いように、走破タイム・1000m通過（「分:秒」の値）がすべてどれかの行に入ることを確かめる。
+    各馬の行は、区間ラップの列にある値を縦の位置が重なるものごとにまとめて決める。区間ラップを
+    すべて読み落とした行が無いように、走破タイム・1000m通過（「分:秒」の値）がすべてどれかの行に
+    入ることも確かめる。
     着順の列は、馬番の列より左にある整数の位置で決める。
 
     Args:
@@ -327,13 +328,14 @@ def _find_grid(boxes: Sequence[_Box]) -> _Grid:
 
     first = lap_headers[0]
     pitch = statistics.median(b.cx - a.cx for a, b in zip(lap_headers, lap_headers[1:]))
-    row_cys = sorted(
-        b.cy
+    lap_values = [
+        b
         for b in boxes
         if top < b.cy < bottom
-        and abs(b.cx - first.cx) < pitch / 2
+        and first.cx - pitch / 2 < b.cx < lap_headers[-1].cx + pitch / 2
         and _DECIMAL_PATTERN.match(b.text)
-    )
+    ]
+    row_cys = [statistics.median(b.cy for b in row) for row in _group_rows(lap_values)]
     if len(row_cys) < 2:
         raise ParseError(f"各馬の行が2行以上見つかりません: {len(row_cys)}行")
     row_half_height = statistics.median(b - a for a, b in zip(row_cys, row_cys[1:])) / 2
@@ -345,7 +347,7 @@ def _find_grid(boxes: Sequence[_Box]) -> _Grid:
         and all(abs(b.cy - cy) >= row_half_height for cy in row_cys)
     ]
     if orphan_times:
-        raise ParseError(f"最初の区間ラップを読み落とした行があります: {orphan_times}")
+        raise ParseError(f"区間ラップを読み落とした行があります: {orphan_times}")
 
     umaban_headers = [
         b
