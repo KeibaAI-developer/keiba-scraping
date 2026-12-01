@@ -233,7 +233,7 @@ def _parse_pdf(content: bytes) -> pd.DataFrame:
         content (bytes): PDFの中身
 
     Returns:
-        pd.DataFrame: 各馬のラップタイムの表
+        pd.DataFrame: 各馬のラップタイムの表（列は get_laptime() と同じ）
 
     Raises:
         ParseError: 画像が取り出せない場合、表が見つからない場合、読み取った値が合わない場合
@@ -254,6 +254,12 @@ def _parse_pdf(content: bytes) -> pd.DataFrame:
 def _extract_page_image(content: bytes) -> Image.Image:
     """PDFの1ページ目に埋め込まれた画像を取り出す
 
+    Args:
+        content (bytes): PDFの中身
+
+    Returns:
+        Image.Image: 1ページ目の画像（RGB）
+
     Raises:
         ParseError: PDFが読めない場合、1ページ目の画像が1枚でない場合、画像が読めない場合
     """
@@ -271,7 +277,16 @@ def _extract_page_image(content: bytes) -> Image.Image:
 
 
 def _detect(engine: RapidOCR, image: Image.Image) -> list[_Box]:
-    """画像の文字列をすべて読み取る"""
+    """画像の文字列をすべて読み取る
+
+    Args:
+        engine (RapidOCR): OCRエンジン
+        image (Image.Image): 読み取る画像
+
+    Returns:
+        list[_Box]: OCRが区切った文字列ごとの、前後の空白を除いた文字列と、画像の左上を原点とする
+            画素単位の範囲
+    """
     result, _ = engine(np.array(image))
     boxes: list[_Box] = []
     for points, text, _score in result or []:
@@ -289,6 +304,12 @@ def _find_grid(boxes: Sequence[_Box]) -> _Grid:
     各馬の行は、最初の区間ラップの列の値の位置で決める。最初の区間ラップを読み落とした行が
     無いように、走破タイム・1000m通過（「分:秒」の値）がすべてどれかの行に入ることを確かめる。
     着順の列は、馬番の列より左にある整数の位置で決める。
+
+    Args:
+        boxes (Sequence[_Box]): ページ全体の読み取り結果
+
+    Returns:
+        _Grid: 各馬の表の列と行の位置
 
     Raises:
         ParseError: 見出しや行が見つからない場合
@@ -348,7 +369,14 @@ def _find_grid(boxes: Sequence[_Box]) -> _Grid:
 
 
 def _group_rows(boxes: Sequence[_Box]) -> list[list[_Box]]:
-    """文字列を縦の位置が重なるものごとにまとめ、上から順に返す"""
+    """文字列を縦の位置が重なるものごとにまとめ、上から順に返す
+
+    Args:
+        boxes (Sequence[_Box]): まとめる文字列
+
+    Returns:
+        list[list[_Box]]: 縦の位置が重なる文字列のまとまり（上から順）
+    """
     rows: list[list[_Box]] = []
     for box in sorted(boxes, key=lambda b: b.cy):
         if rows and box.y0 < rows[-1][-1].y1 and box.cy > rows[-1][-1].y0:
@@ -360,6 +388,12 @@ def _group_rows(boxes: Sequence[_Box]) -> list[list[_Box]]:
 
 def _lap_distance(header: _Box) -> int:
     """区間ラップの列の見出しの距離（m）
+
+    Args:
+        header (_Box): 区間ラップの列の見出し
+
+    Returns:
+        int: 見出しの距離（「200m」なら200）
 
     Raises:
         ParseError: 区間ラップの列の見出しでない場合
@@ -378,6 +412,17 @@ def _read_row(
     cy: float,
 ) -> list[object]:
     """1頭分の行を読み取る
+
+    Args:
+        engine (RapidOCR): OCRエンジン（着順・馬番のセルを読み直すときに使う）
+        image (Image.Image): ページの画像
+        boxes (Sequence[_Box]): ページ全体の読み取り結果
+        grid (_Grid): 各馬の表の列と行の位置
+        cy (float): 行の縦の中心の座標
+
+    Returns:
+        list[object]: 着順、馬番、区間ラップ（左の列から順）、JRA_LAPTIME_TRAILING_COLUMNS の順の
+            値。走破タイムと1000m通過は秒にした値
 
     Raises:
         ParseError: 値が読み取れない場合
@@ -430,6 +475,17 @@ def _read_integer(
     ページ全体の読み取りでセルに整数が1つだけあれば、その値にする。無ければセルを切り出して
     読み直す（ページ全体の読み取りでは、色の付いた枠の白抜きの数字や「1」を読み落とすことがある）。
 
+    Args:
+        engine (RapidOCR): OCRエンジン
+        image (Image.Image): ページの画像
+        row_boxes (Sequence[_Box]): 行の中の読み取り結果
+        grid (_Grid): 各馬の表の列と行の位置
+        cx (float): セルの横の中心の座標
+        cy (float): セルの縦の中心の座標
+
+    Returns:
+        int: セルの整数
+
     Raises:
         ParseError: 整数が読み取れない場合
     """
@@ -447,6 +503,16 @@ def _read_cell_integer(
 
     馬番は枠の色（白・黒・赤・青・黄・緑・橙・桃）の上に書かれ、白抜きの数字もある。
     セルの左右の端の色を地の色とし、地との差の大きさで文字を黒、地を白にしてから読む。
+
+    Args:
+        engine (RapidOCR): OCRエンジン
+        image (Image.Image): ページの画像
+        grid (_Grid): 各馬の表の列と行の位置
+        cx (float): セルの横の中心の座標
+        cy (float): セルの縦の中心の座標
+
+    Returns:
+        int: セルの整数
 
     Raises:
         ParseError: 整数が読み取れない場合
@@ -478,6 +544,12 @@ def _read_cell_integer(
 def _parse_decimal(text: str) -> float:
     """「11.8」のような値を読む
 
+    Args:
+        text (str): 読み取った文字列
+
+    Returns:
+        float: 値
+
     Raises:
         ParseError: 小数第1位までの値でない場合
     """
@@ -488,6 +560,12 @@ def _parse_decimal(text: str) -> float:
 
 def _parse_time(text: str) -> float:
     """「2:22.7」のようなタイムを秒にする
+
+    Args:
+        text (str): 読み取った文字列
+
+    Returns:
+        float: 秒（小数第1位まで）
 
     Raises:
         ParseError: 「分:秒」のタイムでない場合
@@ -504,6 +582,10 @@ def _validate(df: pd.DataFrame, lap_columns: list[str]) -> None:
     区間ラップの合計が、走破タイム・前半3F・1000m通過・上がり4F・上がり3F・上がり2Fと
     小数第1位まで一致することを確かめる。前半3F・1000m通過・上がりは、600m・1000m・上がりの
     起点が区間の境目にある場合だけ比べる（200mで割り切れない距離では、区間の途中になることがある）。
+
+    Args:
+        df (pd.DataFrame): 読み取った各馬のラップタイムの表
+        lap_columns (list[str]): 区間ラップの列名（左から順）
 
     Raises:
         ParseError: 着順・馬番の並びがおかしい場合と、値どうしが合わない場合
