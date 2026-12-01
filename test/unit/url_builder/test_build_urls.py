@@ -8,6 +8,7 @@ from scraping.url_builder import (
     build_horse_info_url,
     build_horse_list_url,
     build_jra_g1_weight_url,
+    build_jra_laptime_url,
     build_race_list_url,
     build_result_url,
     build_today_race_list_url,
@@ -119,3 +120,16 @@ def test_build_jra_g1_weight_url_default(default_config: ScrapingConfig) -> None
     """G1特設ページの調教後馬体重のページURLが正しく構築されることを確認する"""
     url = build_jra_g1_weight_url("shuka", default_config)
     assert url == "https://www.jra.go.jp/keiba/g1/shuka/weight.html"
+
+
+def test_build_jra_laptime_url_default(default_config: ScrapingConfig) -> None:
+    """各馬ラップタイムのPDFのURLが、開催年・回・競馬場・日目・レース番号から構築されることを確認する"""
+    url = build_jra_laptime_url(2026, 5, "05", 8, 12, default_config)
+    assert url == "https://www.jra.go.jp/datafile/seiseki/laptime/2026/lap_2026-05tokyo08_12.pdf"
+
+
+@pytest.mark.parametrize("keibajo_code", ["00", "11", "44", "5"])
+def test_build_jra_laptime_url_rejects_non_central_keibajo(keibajo_code: str) -> None:
+    """中央10場以外の競馬場コードではValueErrorが発生することを確認する"""
+    with pytest.raises(ValueError, match="中央10場"):
+        build_jra_laptime_url(2026, 5, keibajo_code, 8, 12)

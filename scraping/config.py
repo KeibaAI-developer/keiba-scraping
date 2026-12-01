@@ -591,3 +591,18 @@ JRA_PRE_RATING_COLUMNS: list[str] = [
     "前年距離区分",
     "該当レース",
 ]
+
+# JRAの各馬ラップタイムの表の、区間ラップの列より前の列
+JRA_LAPTIME_LEADING_COLUMNS: list[str] = ["着順", "馬番"]
+
+# JRAの各馬ラップタイムの表の、区間ラップの列より後ろの列
+JRA_LAPTIME_TRAILING_COLUMNS: list[str] = [
+    "走破タイム",
+    "前半3F",
+    "1000m通過",
+    "上がり4F",
+    "上がり3F",
+    "上がり2F",
+    "前半最高速度",
+    "後半最高速度",
+]
