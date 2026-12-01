@@ -129,6 +129,19 @@ def test_get_laptime_server_error() -> None:
         scraper.get_laptime()
 
 
+def test_get_laptime_broken_image_raises_parse_error() -> None:
+    """PDFに埋め込まれた画像が読めない場合にParseErrorが発生すること"""
+    scraper, _ = create_scraper_with_mock(load_pdf(FIXTURE_JC_2026))
+    broken = MagicMock()
+    broken.data = b"not a jpeg"
+    with (
+        patch("scraping.jra_laptime.PdfReader") as reader,
+        pytest.raises(ParseError, match="画像を読めません"),
+    ):
+        reader.return_value.pages[0].images = [broken]
+        scraper.get_laptime()
+
+
 def test_get_laptime_not_pdf_raises_parse_error() -> None:
     """PDFでない中身の場合にParseErrorが発生すること"""
     scraper, _ = create_scraper_with_mock(b"<html></html>")

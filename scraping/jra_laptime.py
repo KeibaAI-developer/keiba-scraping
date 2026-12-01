@@ -255,7 +255,7 @@ def _extract_page_image(content: bytes) -> Image.Image:
     """PDFの1ページ目に埋め込まれた画像を取り出す
 
     Raises:
-        ParseError: PDFが読めない場合と、1ページ目の画像が1枚でない場合
+        ParseError: PDFが読めない場合、1ページ目の画像が1枚でない場合、画像が読めない場合
     """
     try:
         page = PdfReader(io.BytesIO(content)).pages[0]
@@ -264,7 +264,10 @@ def _extract_page_image(content: bytes) -> Image.Image:
         raise ParseError(f"PDFを読めません: {exc}") from exc
     if len(images) != 1:
         raise ParseError(f"1ページ目の画像が1枚ではありません: {len(images)}枚")
-    return Image.open(io.BytesIO(images[0].data)).convert("RGB")
+    try:
+        return Image.open(io.BytesIO(images[0].data)).convert("RGB")
+    except OSError as exc:
+        raise ParseError(f"1ページ目の画像を読めません: {exc}") from exc
 
 
 def _detect(engine: RapidOCR, image: Image.Image) -> list[_Box]:
