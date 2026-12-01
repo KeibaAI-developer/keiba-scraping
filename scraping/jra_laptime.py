@@ -499,7 +499,8 @@ def _validate(df: pd.DataFrame, lap_columns: list[str]) -> None:
     """読み取った値どうしの関係を確かめる
 
     区間ラップの合計が、走破タイム・前半3F・1000m通過・上がり4F・上がり3F・上がり2Fと
-    小数第1位まで一致することを確かめる。
+    小数第1位まで一致することを確かめる。前半3F・1000m通過・上がりは、600m・1000m・上がりの
+    起点が区間の境目にある場合だけ比べる（200mで割り切れない距離では、区間の途中になることがある）。
 
     Raises:
         ParseError: 着順・馬番の並びがおかしい場合と、値どうしが合わない場合
@@ -518,15 +519,14 @@ def _validate(df: pd.DataFrame, lap_columns: list[str]) -> None:
 
     distances = [int(column.removesuffix("m")) for column in lap_columns]
     total = distances[-1]
-    spans = {
-        "走破タイム": lap_columns,
-        "前半3F": [c for c, d in zip(lap_columns, distances) if d <= _FIRST_3F_DISTANCE],
-        "1000m通過": [c for c, d in zip(lap_columns, distances) if d <= _FIRST_1000M_DISTANCE],
-        **{
-            column: [c for c, d in zip(lap_columns, distances) if d > total - length]
-            for column, length in _LAST_DISTANCES.items()
-        },
-    }
+    boundaries = {0, *distances}
+    spans = {"走破タイム": lap_columns}
+    for column, end in (("前半3F", _FIRST_3F_DISTANCE), ("1000m通過", _FIRST_1000M_DISTANCE)):
+        if end in boundaries:
+            spans[column] = [c for c, d in zip(lap_columns, distances) if d <= end]
+    for column, length in _LAST_DISTANCES.items():
+        if total - length in boundaries:
+            spans[column] = [c for c, d in zip(lap_columns, distances) if d > total - length]
     for _, row in df.iterrows():
         for column, laps in spans.items():
             lap_sum = sum(round(float(row[lap]) * 10) for lap in laps)
