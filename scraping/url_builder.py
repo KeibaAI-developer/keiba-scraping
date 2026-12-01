@@ -3,7 +3,23 @@
 netkeibaおよびJRAのURL構築関数を集約する。
 """
 
+from keiba_domain import CENTRAL_KEIBAJO_CODES
+
 from scraping.config import ScrapingConfig
+
+# 各馬ラップタイムのPDFのファイル名に使う、競馬場コードごとの競馬場の表記
+_LAPTIME_KEIBAJO_NAMES: dict[str, str] = {
+    "01": "sapporo",
+    "02": "hakodate",
+    "03": "fukushima",
+    "04": "niigata",
+    "05": "tokyo",
+    "06": "nakayama",
+    "07": "chukyo",
+    "08": "kyoto",
+    "09": "hanshin",
+    "10": "kokura",
+}
 
 
 def build_race_list_url(year: int, page_num: int, config: ScrapingConfig | None = None) -> str:
@@ -156,3 +172,37 @@ def build_jra_pre_rating_url(year: int, g1_page: str, config: ScrapingConfig | N
     """
     cfg = config or ScrapingConfig()
     return f"{cfg.jra_url}/datafile/ranking/g1/{year}/{g1_page}.html"
+
+
+def build_jra_laptime_url(
+    year: int,
+    kai: int,
+    keibajo_code: str,
+    nichime: int,
+    race_num: int,
+    config: ScrapingConfig | None = None,
+) -> str:
+    """JRAの各馬ラップタイムデータのPDFのURLを作成する
+
+    例: 2026年5回東京8日12R → {jra_url}/datafile/seiseki/laptime/2026/lap_2026-05tokyo08_12.pdf
+
+    Args:
+        year (int): 開催年
+        kai (int): 開催回
+        keibajo_code (str): 競馬場コード（"01"〜"10"）
+        nichime (int): 開催日目
+        race_num (int): レース番号
+        config (ScrapingConfig | None): 設定オブジェクト
+
+    Returns:
+        str: URL
+
+    Raises:
+        ValueError: keibajo_code が中央10場のコードでない場合
+    """
+    if keibajo_code not in CENTRAL_KEIBAJO_CODES:
+        raise ValueError(f"中央10場の競馬場コードではありません: {keibajo_code!r}")
+    cfg = config or ScrapingConfig()
+    keibajo = _LAPTIME_KEIBAJO_NAMES[keibajo_code]
+    filename = f"lap_{year}-{kai:02d}{keibajo}{nichime:02d}_{race_num:02d}.pdf"
+    return f"{cfg.jra_url}/datafile/seiseki/laptime/{year}/{filename}"

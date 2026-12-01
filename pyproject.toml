@@ -36,7 +36,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# JraLaptimeScraper（各馬ラップタイムのPDFのOCR）に要る依存
+ocr = [
+    "rapidocr-onnxruntime>=1.4.0",
+    "pypdf>=5.0.0",
+    "pillow>=10.0.0",
+]
 dev = [
+    "keiba-scraping[ocr]",
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "pytest-mock>=3.10.0",

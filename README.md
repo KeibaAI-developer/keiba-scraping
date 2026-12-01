@@ -37,6 +37,7 @@
 - `playwright>=1.30.0`
 - `numpy>=1.24.0`
 - `keiba-domain>=0.1.0`
+- `rapidocr-onnxruntime>=1.4.0`・`pypdf>=5.0.0`・`pillow>=10.0.0`（optional dependencies の `ocr`。JRA各馬ラップタイムのみ）
 
 
 ## インストール
@@ -46,6 +47,12 @@ pip install -e /path/to/keiba-scraping
 ```
 
 Selenium使用機能を利用する場合は、ChromeDriverがPATHに含まれているか、環境変数`CHROME_DRIVER_PATH`で指定してください。
+
+JRA各馬ラップタイムの取得（`JraLaptimeScraper`）は、PDFの画像をOCRで読むため、optional dependencies の `ocr` を追加でインストールしてください：
+
+```bash
+pip install -e "/path/to/keiba-scraping[ocr]"
+```
 
 Playwright使用機能（JRAオッズ取得）を利用する場合は、追加で以下を実行してください：
 
@@ -210,6 +217,24 @@ playwright install chromium
 | 関数 | 説明 | カラム定義 |
 |------|------|------------|
 | `get_pre_rating()` | G1登録馬のプレレーティング。発表前は `PreRatingUnavailableError`、ページの公開前は `PageNotFoundError` | [SCHEMA.md#jraプレレーティング](doc/SCHEMA.md#jraプレレーティング) |
+
+---
+
+### JRA各馬ラップタイム
+
+- **サンプルURL**: `https://www.jra.go.jp/datafile/seiseki/laptime/2026/lap_2026-05tokyo08_12.pdf`
+- **API**: `JraLaptimeScraper(year: int, kai: int, keibajo_code: str, nichime: int, race_num: int)`
+- **サンプルコード**: [example/example_jra_laptime.py](example/example_jra_laptime.py)
+
+`ocr` の依存が要るため `scraping` からは公開せず、`from scraping.jra_laptime import JraLaptimeScraper` で読み込む。
+PDFは文字データを持たない画像で、1ページ目の各馬の表をRapidOCRで読む。
+下段のレース全体のハロンタイムと2ページ目のポジションマップは読まない。
+読み取った区間ラップの合計が走破タイム・前半3F・1000m通過・上がり4F・上がり3F・上がり2Fと合わない場合は `ParseError` にする。
+ファイル名の競馬場の表記は、東京（`tokyo`）だけをJRAの公開ファイルで確かめている。
+
+| 関数 | 説明 | カラム定義 |
+|------|------|------------|
+| `get_laptime()` | 各馬の区間ラップ・走破タイム・上がり・最高速度。公開前のPDFは `PageNotFoundError` | [SCHEMA.md#jra各馬ラップタイム](doc/SCHEMA.md#jra各馬ラップタイム) |
 
 ---
 
