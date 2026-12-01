@@ -27,6 +27,9 @@ FIXTURE_OLD_WITH_PREVIOUS = "jra_pre_rating_2014_feb.html"
 FIXTURE_OLD_WITH_FOREIGN = "jra_pre_rating_2011_eliza.html"
 # 2017年以降の形で、外国馬の距離区分がキリル文字の「М」（U+041C）の、2026年マイルCSのページ
 FIXTURE_CURRENT_CYRILLIC_CATEGORY = "jra_pre_rating_2026_mile.html"
+# 2017年以降の形で、距離区分を「／」でつなぐ馬（ハピの「M／I（T）」）がいる、
+# 2025年チャンピオンズCのページ
+FIXTURE_CURRENT_SLASH_CATEGORY = "jra_pre_rating_2025_cc.html"
 # 発表前で表が無く、発表の日時の案内が載る、2026年マイルCSのページ
 FIXTURE_UNPUBLISHED = "jra_pre_rating_2026_mile_unpublished.html"
 

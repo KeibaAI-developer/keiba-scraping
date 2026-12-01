@@ -24,6 +24,7 @@ from .conftest import (
     FIXTURE_CURRENT,
     FIXTURE_CURRENT_CYRILLIC_CATEGORY,
     FIXTURE_CURRENT_FOREIGN_INSIDE_JAPANESE,
+    FIXTURE_CURRENT_SLASH_CATEGORY,
     FIXTURE_CURRENT_WITH_FOREIGN,
     FIXTURE_CURRENT_WITH_PREVIOUS,
     FIXTURE_OLD,
@@ -151,6 +152,15 @@ def test_get_pre_rating_current_layout_cyrillic_category() -> None:
 
     assert row["レーティング"] == 124
     assert row["距離区分"] == "M"
+
+
+def test_get_pre_rating_current_layout_slash_category() -> None:
+    """距離区分を「／」でつないだ値を読めること（ハピの「M／I（T）」）"""
+    scraper, _ = create_scraper_with_mock(load_html(FIXTURE_CURRENT_SLASH_CATEGORY))
+    row = _row(scraper.get_pre_rating(), "ハピ")
+
+    assert row["レーティング"] == 106
+    assert row["距離区分"] == "M/I(T)"
 
 
 def test_get_pre_rating_old_layout_values() -> None:
