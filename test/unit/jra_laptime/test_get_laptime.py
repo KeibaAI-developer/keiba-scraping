@@ -101,7 +101,7 @@ def test_get_laptime_trailing_values(laptime: pd.DataFrame, rank: int) -> None:
     assert row.tolist() == _EXPECTED_TRAILING[rank]
 
 
-# 異常系
+# 準正常系
 @pytest.mark.parametrize("status_code", [403, 404])
 def test_get_laptime_pdf_not_found(status_code: int) -> None:
     """PDFが403・404の場合にPageNotFoundErrorが発生すること"""
@@ -113,19 +113,6 @@ def test_get_laptime_pdf_not_found(status_code: int) -> None:
     scraper = JraLaptimeScraper(2026, 4, "07", 2, 11, session=mock_session)
 
     with pytest.raises(PageNotFoundError):
-        scraper.get_laptime()
-
-
-def test_get_laptime_server_error() -> None:
-    """500エラーの場合にNetworkErrorが発生すること"""
-    mock_session = MagicMock()
-    mock_response = MagicMock()
-    mock_response.status_code = 500
-    http_error = requests.exceptions.HTTPError(response=mock_response)
-    mock_session.get.return_value.raise_for_status.side_effect = http_error
-    scraper = JraLaptimeScraper(2026, 5, "05", 8, 12, session=mock_session)
-
-    with pytest.raises(NetworkError):
         scraper.get_laptime()
 
 
@@ -182,4 +169,18 @@ def test_get_laptime_missing_row_raises_parse_error() -> None:
         patch("scraping.jra_laptime.RapidOCR", return_value=_AlteredOcr("13.0", None)),
         pytest.raises(ParseError, match="読み落とした行"),
     ):
+        scraper.get_laptime()
+
+
+# 異常系
+def test_get_laptime_server_error() -> None:
+    """500エラーの場合にNetworkErrorが発生すること"""
+    mock_session = MagicMock()
+    mock_response = MagicMock()
+    mock_response.status_code = 500
+    http_error = requests.exceptions.HTTPError(response=mock_response)
+    mock_session.get.return_value.raise_for_status.side_effect = http_error
+    scraper = JraLaptimeScraper(2026, 5, "05", 8, 12, session=mock_session)
+
+    with pytest.raises(NetworkError):
         scraper.get_laptime()
