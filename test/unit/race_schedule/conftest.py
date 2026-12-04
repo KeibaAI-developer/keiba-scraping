@@ -49,7 +49,7 @@ def create_scraper_from_fixture(
     mock_driver.page_source = html_text
 
     with (
-        patch("scraping.race_schedule.webdriver.Chrome", return_value=mock_driver),
+        patch("scraping.race_schedule.create_chrome_driver", return_value=mock_driver),
         patch("scraping.race_schedule.time.sleep"),
     ):
         scraper = RaceScheduleScraper(year, month, day)

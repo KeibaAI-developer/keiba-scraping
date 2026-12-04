@@ -89,6 +89,7 @@ from scraping.url_builder import (
 )
 from scraping.utils import (
     calc_interval,
+    create_chrome_driver,
     is_race_existence,
     judge_turf_dirt,
     race_id_to_race_info,
@@ -160,6 +161,7 @@ __all__ = [
     "race_id_to_race_info",
     "calc_interval",
     "set_chrome_options",
+    "create_chrome_driver",
     "resolve_response_encoding",
     "is_race_existence",
     # race_info

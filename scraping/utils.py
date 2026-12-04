@@ -15,13 +15,18 @@ import numpy as np
 import pandas as pd
 from bs4 import Tag
 from keiba_domain import parse_turf_dirt
+from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
 
 from scraping.config import ID_TO_KEIBAJO_DICT, ScrapingConfig
-from scraping.exceptions import ParseError
+from scraping.exceptions import DriverError, ParseError
 
 if TYPE_CHECKING:
     from requests import Response, Session
+
+# headless ChromeのUser-Agentに含まれる製品名
+_HEADLESS_CHROME = "HeadlessChrome"
 
 
 def judge_turf_dirt(turf_dirt_text: str) -> str:
@@ -151,6 +156,45 @@ def set_chrome_options() -> Options:
     return options
 
 
+def create_chrome_driver(
+    config: ScrapingConfig, logger: logging.Logger | None = None
+) -> webdriver.Chrome:
+    """User-AgentからHeadlessChromeを取り除いたheadless ChromeDriverを起動する
+
+    netkeibaはUser-Agentに"HeadlessChrome"を含むアクセスを403で拒否する。
+    set_chrome_options()のオプションで起動したブラウザのnavigator.userAgentに含まれる
+    "HeadlessChrome"を"Chrome"に置き換え、CDPのNetwork.setUserAgentOverrideで
+    以降のリクエストのUser-Agentとして設定する。
+
+    Args:
+        config (ScrapingConfig): 設定オブジェクト。
+            chrome_driver_pathが空ならSeleniumの既定のドライバーを使う
+        logger (logging.Logger | None): ロガーインスタンス
+
+    Returns:
+        webdriver.Chrome: User-Agentを設定済みのChromeDriver
+
+    Raises:
+        DriverError: ChromeDriverの起動またはUser-Agentの設定に失敗した場合
+    """
+    _logger = logger or logging.getLogger(__name__)
+    service = Service(config.chrome_driver_path) if config.chrome_driver_path else Service()
+    try:
+        driver = webdriver.Chrome(service=service, options=set_chrome_options())
+    except Exception as exc:
+        _logger.error("ChromeDriverの起動に失敗しました: %s", exc)
+        raise DriverError(f"ChromeDriverの起動に失敗しました: {exc}") from exc
+
+    try:
+        _override_user_agent(driver)
+    except Exception as exc:
+        driver.quit()
+        _logger.error("User-Agentの設定に失敗しました: %s", exc)
+        raise DriverError(f"User-Agentの設定に失敗しました: {exc}") from exc
+
+    return driver
+
+
 def is_race_existence(url: str, session: "Session", config: ScrapingConfig | None = None) -> bool:
     """レース結果ページが存在するかを判定する
 
@@ -173,3 +217,19 @@ def is_race_existence(url: str, session: "Session", config: ScrapingConfig | Non
         return len(tables) > 0
     except Exception:
         return False
+
+
+def _override_user_agent(driver: webdriver.Chrome) -> None:
+    """ドライバーのUser-Agentに含まれるHeadlessChromeをChromeに置き換える
+
+    Args:
+        driver (webdriver.Chrome): 起動済みのChromeDriver
+
+    Raises:
+        ValueError: navigator.userAgentに"HeadlessChrome"が含まれない場合
+    """
+    user_agent = str(driver.execute_script("return navigator.userAgent"))
+    if _HEADLESS_CHROME not in user_agent:
+        raise ValueError(f"User-Agentに{_HEADLESS_CHROME}が含まれていません: {user_agent}")
+    override = {"userAgent": user_agent.replace(_HEADLESS_CHROME, "Chrome")}
+    driver.execute_cdp_cmd("Network.setUserAgentOverride", override)

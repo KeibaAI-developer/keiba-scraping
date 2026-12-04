@@ -11,13 +11,11 @@ import time
 
 import pandas as pd
 from bs4 import BeautifulSoup, Tag
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
 
 from scraping.config import RACE_SCHEDULE_COLUMNS, ScrapingConfig
 from scraping.exceptions import DriverError
 from scraping.url_builder import build_today_race_list_url
-from scraping.utils import judge_turf_dirt, race_id_to_race_info, set_chrome_options
+from scraping.utils import create_chrome_driver, judge_turf_dirt, race_id_to_race_info
 
 
 class RaceScheduleScraper:
@@ -62,16 +60,7 @@ class RaceScheduleScraper:
 
         url = build_today_race_list_url(year, month, day, cfg)
 
-        options = set_chrome_options()
-        try:
-            if cfg.chrome_driver_path:
-                service = Service(cfg.chrome_driver_path)
-            else:
-                service = Service()
-            driver = webdriver.Chrome(service=service, options=options)
-        except Exception as exc:
-            self._logger.error("ChromeDriverの起動に失敗しました: %s", exc)
-            raise DriverError(f"ChromeDriverの起動に失敗しました: {exc}") from exc
+        driver = create_chrome_driver(cfg, self._logger)
 
         try:
             driver.get(url)

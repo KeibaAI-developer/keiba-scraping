@@ -476,7 +476,7 @@ def test_new_horse_returns_empty_dataframe() -> None:
 def test_driver_error_on_startup_failure() -> None:
     """ChromeDriverの起動に失敗した場合にDriverErrorが発生すること"""
     with patch(
-        "scraping.horse_page.webdriver.Chrome",
+        "scraping.utils.webdriver.Chrome",
         side_effect=Exception("ChromeDriver not found"),
     ):
         with pytest.raises(DriverError, match="ChromeDriverの起動に失敗しました"):
