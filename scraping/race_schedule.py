@@ -60,7 +60,7 @@ class RaceScheduleScraper:
 
         url = build_today_race_list_url(year, month, day, cfg)
 
-        driver = create_chrome_driver(cfg, self._logger)
+        driver = create_chrome_driver(cfg, self._logger.getChild("chrome_driver"))
 
         try:
             driver.get(url)

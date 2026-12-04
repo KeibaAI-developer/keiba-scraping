@@ -191,7 +191,7 @@ def scrape_yoso_odds_from_netkeiba(
     try:
         try:
             # ChromeDriverを起動
-            driver = create_chrome_driver(cfg, _logger)
+            driver = create_chrome_driver(cfg, _logger.getChild("chrome_driver"))
             driver.get(url)
         except Exception as exc:
             _logger.error("予想オッズページの取得に失敗しました: %s", exc)
