@@ -10,9 +10,8 @@ test/fixtures/html/にUTF-8で保存する。
 import os
 import time
 
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
+from scraping.config import ScrapingConfig
+from scraping.utils import create_chrome_driver
 
 # フィクスチャ保存先ディレクトリ
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "fixtures", "html")
@@ -20,6 +19,7 @@ FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "fixtures", "html")
 # 取得対象の日付（YYYYMMDD形式）
 TARGET_DATES = [
     "20260301",
+    "20261207",
 ]
 
 # netkeibaのURL
@@ -32,30 +32,13 @@ PAGE_LOAD_WAIT = 5
 REQUEST_INTERVAL = 2.0
 
 
-def _set_chrome_options() -> Options:
-    """ChromeDriverのオプションを設定する
-
-    Returns:
-        Options: ヘッドレスモード等を設定済みのChromeオプション
-    """
-    options = Options()
-    options.add_argument("--headless")
-    options.add_argument("--disable-gpu")
-    options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage")
-    return options
-
-
 def main() -> None:
     """テスト用レーススケジュールHTMLフィクスチャを取得して保存する"""
     fixtures_dir = os.path.normpath(FIXTURES_DIR)
     os.makedirs(fixtures_dir, exist_ok=True)
 
     # ChromeDriverを起動
-    options = _set_chrome_options()
-    chrome_driver_path = os.environ.get("CHROME_DRIVER_PATH")
-    service = Service(chrome_driver_path) if chrome_driver_path else Service()
-    driver = webdriver.Chrome(service=service, options=options)
+    driver = create_chrome_driver(ScrapingConfig())
 
     total_fetched = 0
     total_skipped = 0
