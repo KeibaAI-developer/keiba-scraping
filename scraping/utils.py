@@ -188,9 +188,12 @@ def create_chrome_driver(
     try:
         _override_user_agent(driver)
     except Exception as exc:
-        driver.quit()
         _logger.error("User-Agentの設定に失敗しました: %s", exc)
-        raise DriverError(f"User-Agentの設定に失敗しました: {exc}") from exc
+        try:
+            driver.quit()
+        finally:
+            # quit()が失敗しても設定失敗を原因とするDriverErrorを送出する
+            raise DriverError(f"User-Agentの設定に失敗しました: {exc}") from exc
 
     return driver
 

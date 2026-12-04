@@ -87,3 +87,15 @@ def test_create_chrome_driver_cdp_failure_raises_driver_error() -> None:
         create_chrome_driver(ScrapingConfig(chrome_driver_path=None))
 
     driver.quit.assert_called_once_with()
+
+
+def test_create_chrome_driver_quit_failure_keeps_driver_error() -> None:
+    """User-Agentの設定後にドライバーの終了も失敗した場合もDriverErrorを送出すること"""
+    driver = _make_driver(_HEADLESS_USER_AGENT)
+    driver.execute_cdp_cmd.side_effect = Exception("cdp error")
+    driver.quit.side_effect = Exception("quit error")
+    with (
+        patch("scraping.utils.webdriver.Chrome", return_value=driver),
+        pytest.raises(DriverError, match="User-Agentの設定に失敗しました: cdp error"),
+    ):
+        create_chrome_driver(ScrapingConfig(chrome_driver_path=None))
