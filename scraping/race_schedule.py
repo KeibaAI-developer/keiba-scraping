@@ -11,13 +11,11 @@ import time
 
 import pandas as pd
 from bs4 import BeautifulSoup, Tag
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
 
 from scraping.config import RACE_SCHEDULE_COLUMNS, ScrapingConfig
-from scraping.exceptions import DriverError
+from scraping.exceptions import DriverError, ParseError
 from scraping.url_builder import build_today_race_list_url
-from scraping.utils import judge_turf_dirt, race_id_to_race_info, set_chrome_options
+from scraping.utils import create_chrome_driver, judge_turf_dirt, race_id_to_race_info
 
 
 class RaceScheduleScraper:
@@ -62,16 +60,7 @@ class RaceScheduleScraper:
 
         url = build_today_race_list_url(year, month, day, cfg)
 
-        options = set_chrome_options()
-        try:
-            if cfg.chrome_driver_path:
-                service = Service(cfg.chrome_driver_path)
-            else:
-                service = Service()
-            driver = webdriver.Chrome(service=service, options=options)
-        except Exception as exc:
-            self._logger.error("ChromeDriverの起動に失敗しました: %s", exc)
-            raise DriverError(f"ChromeDriverの起動に失敗しました: {exc}") from exc
+        driver = create_chrome_driver(cfg, self._logger.getChild("chrome_driver"))
 
         try:
             driver.get(url)
@@ -93,7 +82,20 @@ class RaceScheduleScraper:
 
         Returns:
             pd.DataFrame: レーススケジュール（RACE_SCHEDULE_COLUMNSのカラム）
+
+        Raises:
+            ParseError: レーススケジュールページではないページを取得した場合
         """
+        # 開催のない日のページにも日付タブはあるため、無ければ別のページを取得している
+        if self.soup.find(id="date_list_sub") is None:
+            title = self.soup.title.text.strip() if self.soup.title else ""
+            message = (
+                "レーススケジュールページを取得できませんでした: "
+                f"{self.year}-{self.month:02}-{self.day:02} (タイトル: {title})"
+            )
+            self._logger.error(message)
+            raise ParseError(message)
+
         data_lists = self.soup.find_all("dl", class_="RaceList_DataList")
         if not data_lists:
             return pd.DataFrame(columns=RACE_SCHEDULE_COLUMNS)

@@ -13,8 +13,6 @@ import numpy as np
 import pandas as pd
 from bs4 import BeautifulSoup, Tag
 from keiba_domain import parse_turf_dirt
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
 
 from scraping.config import (
     HORSE_BASIC_INFO_COLUMNS,
@@ -24,7 +22,7 @@ from scraping.config import (
 )
 from scraping.exceptions import DriverError, ParseError
 from scraping.url_builder import build_horse_info_url
-from scraping.utils import calc_interval, set_chrome_options
+from scraping.utils import calc_interval, create_chrome_driver
 
 
 class HorsePageScraper:
@@ -62,16 +60,7 @@ class HorsePageScraper:
 
         url = build_horse_info_url(horse_id, cfg)
 
-        options = set_chrome_options()
-        try:
-            if cfg.chrome_driver_path:
-                service = Service(cfg.chrome_driver_path)
-            else:
-                service = Service()
-            driver = webdriver.Chrome(service=service, options=options)
-        except Exception as exc:
-            self._logger.error("ChromeDriverの起動に失敗しました: %s", exc)
-            raise DriverError(f"ChromeDriverの起動に失敗しました: {exc}") from exc
+        driver = create_chrome_driver(cfg, self._logger.getChild("chrome_driver"))
 
         try:
             driver.get(url)

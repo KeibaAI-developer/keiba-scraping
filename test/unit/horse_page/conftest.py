@@ -44,7 +44,7 @@ def create_scraper_from_html(html_text: str, horse_id: str) -> HorsePageScraper:
     mock_driver.page_source = html_text
 
     with (
-        patch("scraping.horse_page.webdriver.Chrome", return_value=mock_driver),
+        patch("scraping.horse_page.create_chrome_driver", return_value=mock_driver),
         patch("scraping.horse_page.time.sleep"),
     ):
         return HorsePageScraper(horse_id)

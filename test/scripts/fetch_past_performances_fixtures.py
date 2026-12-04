@@ -13,9 +13,9 @@ import sys
 import time
 
 import yaml
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
+
+from scraping.config import ScrapingConfig
+from scraping.utils import create_chrome_driver
 
 # テストケースYAMLファイルのパス
 TEST_HORSE_CASE_YML_PATH = os.path.join(
@@ -53,10 +53,7 @@ def main() -> None:
     os.makedirs(fixtures_dir, exist_ok=True)
 
     # ChromeDriverを起動
-    options = _set_chrome_options()
-    chrome_driver_path = os.environ.get("CHROME_DRIVER_PATH")
-    service = Service(chrome_driver_path) if chrome_driver_path else Service()
-    driver = webdriver.Chrome(service=service, options=options)
+    driver = create_chrome_driver(ScrapingConfig())
 
     total_fetched = 0
     total_skipped = 0
@@ -90,20 +87,6 @@ def main() -> None:
         driver.quit()
 
     print(f"\n完了: {total_fetched}件取得, {total_skipped}件スキップ")
-
-
-def _set_chrome_options() -> Options:
-    """ChromeDriverのオプション設定を返す
-
-    Returns:
-        Options: ヘッドレスモード等を設定済みのChromeオプション
-    """
-    options = Options()
-    options.add_argument("--headless")
-    options.add_argument("--disable-gpu")
-    options.add_argument("--no-sandbox")
-    options.add_argument("--disable-dev-shm-usage")
-    return options
 
 
 def _save_html(html_text: str, filepath: str) -> None:

@@ -176,6 +176,9 @@ playwright install chromium
 |------|------|------------|
 | `get_race_schedule()` | レーススケジュール | [SCHEMA.md#レーススケジュール](doc/SCHEMA.md#レーススケジュール) |
 
+開催のない日は0行のDataFrameを返す。
+アクセスを拒否されたエラーページなど、レーススケジュールページではないページを取得した場合は `ParseError` にする。
+
 ---
 
 ### JRA重賞レース一覧ページ
@@ -242,3 +245,4 @@ PDFは文字データを持たない画像で、1ページ目の各馬の表をR
 | 関数 | 説明 |
 |------|------|
 | `is_race_existence(url: str, session: requests.Session)` | 指定URLのレースが存在するか確認 |
+| `create_chrome_driver(config: ScrapingConfig)` | User-Agentから `HeadlessChrome` を取り除いたheadless ChromeDriverを起動する。netkeibaは `HeadlessChrome` を含むUser-Agentのアクセスを拒否する |

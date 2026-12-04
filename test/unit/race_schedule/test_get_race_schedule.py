@@ -6,13 +6,13 @@ Selenium WebDriverをモックし、フィクスチャHTMLを返すようにし�
 
 import datetime
 import re
-from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from scraping.config import RACE_SCHEDULE_COLUMNS
-from scraping.race_schedule import RaceScheduleScraper
+from scraping.exceptions import ParseError
 
 from .conftest import create_scraper_from_fixture
 
@@ -20,6 +20,8 @@ from .conftest import create_scraper_from_fixture
 # テスト用定数
 # ---------------------------------------------------------------------------
 FIXTURE_20260301 = "race_schedule_20260301.html"
+FIXTURE_NO_RACE_DAY = "race_schedule_20261207.html"
+FIXTURE_BLOCKED = "race_schedule_blocked.html"
 YEAR = 2026
 MONTH = 3
 DAY = 1
@@ -310,19 +312,23 @@ def test_baba_dirt_race_ogura() -> None:
 # ---------------------------------------------------------------------------
 def test_no_race_day_returns_empty_dataframe() -> None:
     """開催のない日は0行のDataFrameを返すこと"""
-    # 空のHTMLをモック
-    empty_html = "<html><body></body></html>"
-    mock_driver = MagicMock()
-    mock_driver.page_source = empty_html
-
-    with (
-        patch("scraping.race_schedule.webdriver.Chrome", return_value=mock_driver),
-        patch("scraping.race_schedule.time.sleep"),
-    ):
-        scraper = RaceScheduleScraper(2026, 12, 25)
-
+    scraper = create_scraper_from_fixture(2026, 12, 7, FIXTURE_NO_RACE_DAY)
     df = scraper.get_race_schedule()
 
     assert isinstance(df, pd.DataFrame)
     assert list(df.columns) == RACE_SCHEDULE_COLUMNS
     assert len(df) == 0
+
+
+# ---------------------------------------------------------------------------
+# 準正常系: レーススケジュールページ以外を取得した場合はParseError
+# ---------------------------------------------------------------------------
+def test_blocked_page_raises_parse_error() -> None:
+    """アクセスを拒否されたエラーページではParseErrorが発生すること"""
+    scraper = create_scraper_from_fixture(2026, 12, 5, FIXTURE_BLOCKED)
+
+    with pytest.raises(
+        ParseError,
+        match=r"2026-12-05 \(タイトル: ERROR: The request could not be satisfied\)",
+    ):
+        scraper.get_race_schedule()

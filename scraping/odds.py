@@ -12,8 +12,6 @@ import pandas as pd
 import requests
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from playwright.async_api import async_playwright
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 
 from scraping.config import ODDS_COLUMNS, YOSO_ODDS_COLUMNS, ScrapingConfig
@@ -25,7 +23,7 @@ from scraping.exceptions import (
     ParseError,
 )
 from scraping.url_builder import build_entry_url, build_odds_api_url
-from scraping.utils import race_id_to_race_info, set_chrome_options
+from scraping.utils import create_chrome_driver, race_id_to_race_info
 
 
 async def scrape_odds_from_jra(
@@ -188,14 +186,12 @@ def scrape_yoso_odds_from_netkeiba(
     # 出馬表ページのURLを構築
     url = build_entry_url(race_id, cfg)
 
-    # ChromeDriverを起動
-    options = set_chrome_options()
-    service = Service(cfg.chrome_driver_path) if cfg.chrome_driver_path else Service()
     driver = None
 
     try:
         try:
-            driver = webdriver.Chrome(service=service, options=options)
+            # ChromeDriverを起動
+            driver = create_chrome_driver(cfg, _logger.getChild("chrome_driver"))
             driver.get(url)
         except Exception as exc:
             _logger.error("予想オッズページの取得に失敗しました: %s", exc)
