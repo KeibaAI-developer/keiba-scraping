@@ -24,6 +24,7 @@ from .conftest import (
     FIXTURE_CURRENT,
     FIXTURE_CURRENT_CYRILLIC_CATEGORY,
     FIXTURE_CURRENT_FOREIGN_INSIDE_JAPANESE,
+    FIXTURE_CURRENT_MISSING_TR,
     FIXTURE_CURRENT_SLASH_CATEGORY,
     FIXTURE_CURRENT_SPACED_SURFACE_ONLY_CATEGORY,
     FIXTURE_CURRENT_SURFACE_ONLY_CATEGORY,
@@ -147,6 +148,21 @@ def test_get_pre_rating_current_layout_foreign_table_inside_japanese_table() -> 
     assert japanese["該当レース"] == "オールカマー2着"
     assert _row(df, "ヨシオ")["距離区分"] == "S(D)"
     assert df.iloc[-1]["レーティング"] == 116
+
+
+def test_get_pre_rating_current_layout_missing_tr() -> None:
+    """trの開始タグが抜けた行も1頭として読み、前後の行も崩さないこと（2023年フェブラリーS）"""
+    scraper, _ = create_scraper_with_mock(load_html(FIXTURE_CURRENT_MISSING_TR))
+    df = scraper.get_pre_rating()
+    missing_tr = _row(df, "レモンポップ")
+    previous_row = _row(df, "レッドルゼル")
+
+    assert len(df) == 19
+    assert missing_tr["レーティング"] == 113
+    assert missing_tr["前年レーティング"] == 110
+    assert missing_tr["該当レース"] == "根岸S1着　（ペルセウスS1着、武蔵野S2着）"
+    assert pd.isna(previous_row["レーティング"])
+    assert previous_row["前年レーティング"] == 113
 
 
 def test_get_pre_rating_current_layout_cyrillic_category() -> None:

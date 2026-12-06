@@ -41,6 +41,8 @@ FIXTURE_CURRENT_CYRILLIC_CATEGORY = "jra_pre_rating_2026_mile.html"
 # 2017年以降の形で、距離区分を「／」でつなぐ馬（ハピの「M／I（T）」）がいる、
 # 2025年チャンピオンズCのページ
 FIXTURE_CURRENT_SLASH_CATEGORY = "jra_pre_rating_2025_cc.html"
+# 2017年以降の形で、trの開始タグが抜けた行（レモンポップ）がある、2023年フェブラリーSのページ
+FIXTURE_CURRENT_MISSING_TR = "jra_pre_rating_2023_feb.html"
 # 発表前で表が無く、発表の日時の案内が載る、2026年マイルCSのページ
 FIXTURE_UNPUBLISHED = "jra_pre_rating_2026_mile_unpublished.html"
 

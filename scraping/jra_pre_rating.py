@@ -220,8 +220,29 @@ def _parse_page(soup: BeautifulSoup, url: str) -> pd.DataFrame:
 
 
 def _own_rows(table: Tag) -> list[Tag]:
-    """表の行のうち、入れ子の表の行を除いたその表自身の行を返す"""
+    """表の行のうち、入れ子の表の行を除いたその表自身の行を返す
+
+    trの開始タグが抜けてセルが表の直下に並ぶ行も、1行として読めるようにtrで包んでから返す。
+    """
+    _wrap_stray_cells(table)
     return [tr for tr in table.find_all("tr") if tr.find_parent("table") is table]
+
+
+def _wrap_stray_cells(table: Tag) -> None:
+    """trに入っていない、表やtbodyの直下のセルを、続くセルごとに1つのtrで包む"""
+    sections = [table, *table.find_all(["thead", "tbody", "tfoot"], recursive=False)]
+    for section in sections:
+        row: Tag | None = None
+        for child in list(section.children):
+            if not isinstance(child, Tag):
+                continue
+            if child.name not in ("td", "th"):
+                row = None
+                continue
+            if row is None:
+                row = Tag(name="tr")
+                child.insert_before(row)
+            row.append(child.extract())
 
 
 def _header_texts(tr: Tag) -> list[str]:
