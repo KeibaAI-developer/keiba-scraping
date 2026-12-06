@@ -25,11 +25,15 @@ from .conftest import (
     FIXTURE_CURRENT_CYRILLIC_CATEGORY,
     FIXTURE_CURRENT_FOREIGN_INSIDE_JAPANESE,
     FIXTURE_CURRENT_SLASH_CATEGORY,
+    FIXTURE_CURRENT_SPACED_SURFACE_ONLY_CATEGORY,
+    FIXTURE_CURRENT_SURFACE_ONLY_CATEGORY,
     FIXTURE_CURRENT_WITH_FOREIGN,
     FIXTURE_CURRENT_WITH_PREVIOUS,
     FIXTURE_OLD,
     FIXTURE_OLD_WITH_FOREIGN,
+    FIXTURE_OLD_WITH_MERGED_PREVIOUS,
     FIXTURE_OLD_WITH_PREVIOUS,
+    FIXTURE_OLD_WITH_UNSPLIT_PREVIOUS,
     FIXTURE_UNPUBLISHED,
     create_scraper_with_mock,
     load_html,
@@ -211,6 +215,54 @@ def test_get_pre_rating_old_layout_with_previous() -> None:
     assert pd.isna(previous_only["レーティング"])
     assert previous_only["前年レーティング"] == 108
     assert previous_only["前年距離区分"] == "M(T)"
+
+
+def test_get_pre_rating_old_layout_with_unsplit_previous() -> None:
+    """前年のJPNランキングの列だけ1セルの形で、両方の値を読めること（2016年桜花賞）"""
+    scraper, _ = create_scraper_with_mock(load_html(FIXTURE_OLD_WITH_UNSPLIT_PREVIOUS))
+    df = scraper.get_pre_rating()
+    both = _row(df, "メジャーエンブレム")
+    previous_only = _row(df, "ウインファビラス")
+
+    assert len(df) == 23
+    assert both["レーティング"] == 111
+    assert both["距離区分"] == "M"
+    assert both["前年レーティング"] == 111
+    assert pd.isna(both["前年距離区分"])
+    assert pd.isna(previous_only["レーティング"])
+    assert previous_only["前年レーティング"] == 107
+
+
+def test_get_pre_rating_old_layout_with_merged_previous() -> None:
+    """距離区分の無い前年の値が2列分の幅の1セルに入る形で、その値を読めること（2016年皐月賞）"""
+    scraper, _ = create_scraper_with_mock(load_html(FIXTURE_OLD_WITH_MERGED_PREVIOUS))
+    df = scraper.get_pre_rating()
+    row = _row(df, "サトノダイヤモンド")
+
+    assert len(df) == 22
+    assert row["レーティング"] == 113
+    assert row["距離区分"] == "M"
+    assert row["前年レーティング"] == 104
+    assert pd.isna(row["前年距離区分"])
+
+
+@pytest.mark.parametrize(
+    "fixture, name, expected_previous",
+    [
+        (FIXTURE_CURRENT_SURFACE_ONLY_CATEGORY, "リエノテソーロ", 107),
+        (FIXTURE_CURRENT_SPACED_SURFACE_ONLY_CATEGORY, "キメラヴェリテ", 104),
+    ],
+    ids=["without_space", "with_space"],
+)
+def test_get_pre_rating_surface_only_category(
+    fixture: str, name: str, expected_previous: int
+) -> None:
+    """距離区分が芝ダートの印だけの値を読めること（2017年NHKマイルC、2020年皐月賞）"""
+    scraper, _ = create_scraper_with_mock(load_html(fixture))
+    row = _row(scraper.get_pre_rating(), name)
+
+    assert row["前年レーティング"] == expected_previous
+    assert row["前年距離区分"] == "(D)"
 
 
 def test_get_pre_rating_old_layout_foreign_horses() -> None:

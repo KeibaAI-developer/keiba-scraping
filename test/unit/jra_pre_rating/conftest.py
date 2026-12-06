@@ -23,6 +23,17 @@ FIXTURE_CURRENT_FOREIGN_INSIDE_JAPANESE = "jra_pre_rating_2020_jc.html"
 FIXTURE_OLD = "jra_pre_rating_2016_eliza.html"
 # 2016年以前の形で前年のJPNランキングの列がある、2014年フェブラリーSのページ
 FIXTURE_OLD_WITH_PREVIOUS = "jra_pre_rating_2014_feb.html"
+# 2016年以前の形で、前年のJPNランキングの列は1セル、開催年の最高値の列は数値と距離区分の
+# 2セルに分かれる、2016年桜花賞のページ
+FIXTURE_OLD_WITH_UNSPLIT_PREVIOUS = "jra_pre_rating_2016_ouka.html"
+# 2016年以前の形で、距離区分の無い前年のJPNランキングの値が2列分の幅の1セルに入る、
+# 2016年皐月賞のページ
+FIXTURE_OLD_WITH_MERGED_PREVIOUS = "jra_pre_rating_2016_satsuki.html"
+# 2017年以降の形で、前年の距離区分が数値と空白無しの芝ダートの印だけ（「107(D)」）の、
+# 2017年NHKマイルCのページ
+FIXTURE_CURRENT_SURFACE_ONLY_CATEGORY = "jra_pre_rating_2017_nmc.html"
+# 2017年以降の形で、前年の距離区分が芝ダートの印だけ（「104 (D)」）の、2020年皐月賞のページ
+FIXTURE_CURRENT_SPACED_SURFACE_ONLY_CATEGORY = "jra_pre_rating_2020_satsuki.html"
 # 2016年以前の形で外国馬の表がある、2011年エリザベス女王杯のページ
 FIXTURE_OLD_WITH_FOREIGN = "jra_pre_rating_2011_eliza.html"
 # 2017年以降の形で、外国馬の距離区分がキリル文字の「М」（U+041C）の、2026年マイルCSのページ
