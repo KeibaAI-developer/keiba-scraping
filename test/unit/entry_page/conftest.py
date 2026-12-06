@@ -42,6 +42,7 @@ def create_scraper_from_fixture(race_id: str) -> EntryPageScraper:
     mock_response = MagicMock()
     mock_response.status_code = 200
     mock_response.text = html_text
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "utf-8"
     mock_response.raise_for_status = MagicMock()
 

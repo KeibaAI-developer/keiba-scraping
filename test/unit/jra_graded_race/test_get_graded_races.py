@@ -172,6 +172,7 @@ def test_get_graded_races_no_table() -> None:
 
     mock_response = MagicMock()
     mock_response.text = "<html><body><p>テーブルなし</p></body></html>"
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.apparent_encoding = "utf-8"
     mock_session.get.return_value = mock_response
 

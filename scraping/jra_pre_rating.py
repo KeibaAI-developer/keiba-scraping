@@ -31,13 +31,15 @@ _RACE_HEADER_MARK = "該当レース"
 _COUNTRY_HEADER_MARK = "調教国"
 # レーティングの値が無いことを表すセルの文字列
 _NO_VALUE_TEXTS = frozenset({"", "-", "ー", "―"})
-# 距離区分。SMILE の1文字を「,」「-」「/」でつなぎ、芝の印「(T)」かダートの印「(D)」が続くことがある
-_CATEGORY_SOURCE = r"[SMILE](?:[,/-][SMILE])*(?:\([TD]\))?"
+# 距離区分。SMILE の1文字を「,」「-」「/」でつなぎ、芝の印「(T)」かダートの印「(D)」が続く
+# ことがある。
+# SMILE が無く、芝ダートの印だけのこともある
+_CATEGORY_SOURCE = r"(?:[SMILE](?:[,/-][SMILE])*(?:\([TD]\))?|\([TD]\))"
 _CATEGORY_PATTERN = re.compile(rf"^{_CATEGORY_SOURCE}$")
 # 距離区分に紛れることがある、ラテン文字と同じ形のキリル文字（例: 「124 М」の「М」は U+041C）
 _CATEGORY_HOMOGLYPHS = str.maketrans({"\u041c": "M"})
-# 「111 E」や「113」のように、数値と距離区分が1つのセルに入る値
-_RATING_PATTERN = re.compile(rf"^(\d+)(?:\s+({_CATEGORY_SOURCE}))?$")
+# 「111 E」「107(D)」「113」のように、数値と距離区分が1つのセルに入る値
+_RATING_PATTERN = re.compile(rf"^(\d+)(?:\s*({_CATEGORY_SOURCE}))?$")
 # 発表前のページに載る、発表の日時の案内（例: 「…のプレレーティングは、11月16日（月曜）11時以降に
 # 発表いたします。」）。間の日時の表記は問わない
 _UNPUBLISHED_NOTICE_PATTERN = re.compile(r"プレレーティングは[^。]*発表いたします")
@@ -65,12 +67,13 @@ class _Layout:
     Attributes:
         has_previous (bool): 前年のJPNランキングの列があるか。
         is_race (bool): 最後の列が該当レースか（False は調教国）。
-        split_cells (bool): 数値と距離区分が別のセルに分かれる形か。
+        split_cells (tuple[bool, ...]): レーティングの列ごとの、数値と距離区分が別のセルに
+            分かれる形か。前年のJPNランキングの列がある場合はその列が先頭。
     """
 
     has_previous: bool
     is_race: bool
-    split_cells: bool
+    split_cells: tuple[bool, ...]
 
 
 class JraPreRatingScraper:
@@ -217,8 +220,29 @@ def _parse_page(soup: BeautifulSoup, url: str) -> pd.DataFrame:
 
 
 def _own_rows(table: Tag) -> list[Tag]:
-    """表の行のうち、入れ子の表の行を除いたその表自身の行を返す"""
+    """表の行のうち、入れ子の表の行を除いたその表自身の行を返す
+
+    trの開始タグが抜けてセルが表の直下に並ぶ行も、1行として読めるようにtrで包んでから返す。
+    """
+    _wrap_stray_cells(table)
     return [tr for tr in table.find_all("tr") if tr.find_parent("table") is table]
+
+
+def _wrap_stray_cells(table: Tag) -> None:
+    """trに入っていない、表やtbodyの直下のセルを、続くセルごとに1つのtrで包む"""
+    sections = [table, *table.find_all(["thead", "tbody", "tfoot"], recursive=False)]
+    for section in sections:
+        row: Tag | None = None
+        for child in list(section.children):
+            if not isinstance(child, Tag):
+                continue
+            if child.name not in ("td", "th"):
+                row = None
+                continue
+            if row is None:
+                row = Tag(name="tr")
+                child.insert_before(row)
+            row.append(child.extract())
 
 
 def _header_texts(tr: Tag) -> list[str]:
@@ -245,9 +269,10 @@ def _parse_layout(header: Tag, url: str) -> _Layout:
         raise ParseError(f"プレレーティングの表の列が想定と異なります: {texts} ({url})")
     if has_previous and _PREVIOUS_HEADER_MARK not in rating_headers[0]:
         raise ParseError(f"前年のJPNランキングの列の位置が想定と異なります: {texts} ({url})")
-    # 数値と距離区分が別のセルに分かれる形は、レーティングの見出しが2列分の幅を持つ
-    rating_cell = header.find_all(["th", "td"])[len(_LEADING_HEADERS)]
-    split_cells = str(rating_cell.get("colspan", "1")) == "2"
+    # 数値と距離区分が別のセルに分かれる列は、見出しが2列分の幅を持つ。
+    # 前年のJPNランキングの列だけ1セルの年もあるため、列ごとに判定する
+    rating_cells = header.find_all(["th", "td"])[len(_LEADING_HEADERS) : -1]
+    split_cells = tuple(str(cell.get("colspan", "1")) == "2" for cell in rating_cells)
     return _Layout(has_previous=has_previous, is_race=is_race, split_cells=split_cells)
 
 
@@ -262,8 +287,8 @@ def _parse_row(cells: list[Tag], layout: _Layout) -> dict[str, object]:
         raise ParseError(f"プレレーティングの表の列が足りません: {texts}")
     position = len(_LEADING_HEADERS)
     ratings: list[_Rating] = []
-    for _ in range(2 if layout.has_previous else 1):
-        rating, used = _read_rating(cells[position:], layout.split_cells)
+    for split_cells in layout.split_cells:
+        rating, used = _read_rating(cells[position:], split_cells)
         ratings.append(rating)
         position += used
     if position != len(cells) - 1:
@@ -296,11 +321,10 @@ def _read_rating(cells: list[Tag], split_cells: bool) -> tuple[_Rating, int]:
     text = _normalize_rating(first.get_text(" ", strip=True))
     if not split_cells:
         return _parse_rating(text), 1
-    # 数値と距離区分が別のセルに分かれる形でも、値が無い馬は2列分の幅の1セルになる
+    # 数値と距離区分が別のセルに分かれる形でも、値が無い馬と、距離区分の無い値（2歳時のJPN
+    # ランキングなど）は2列分の幅の1セルになる
     if str(first.get("colspan", "1")) == "2":
-        if text not in _NO_VALUE_TEXTS:
-            raise ParseError(f"値が無い馬のレーティングのセルに文字があります: {text!r}")
-        return _Rating(None, None), 1
+        return _parse_rating(text), 1
     if len(cells) < 2:
         raise ParseError(f"距離区分のセルがありません: {text!r}")
     category = _normalize_rating(cells[1].get_text(strip=True))

@@ -44,6 +44,7 @@ def create_scraper_with_mock(year: int, fixture_filename: str) -> JraGradedRaceS
     html_text = load_html(fixture_filename)
     mock_response = MagicMock()
     mock_response.text = html_text
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.apparent_encoding = "utf-8"
     mock_session.get.return_value = mock_response
 

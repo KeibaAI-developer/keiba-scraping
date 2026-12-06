@@ -54,6 +54,7 @@ def create_scraper_with_mock(
         html_text = load_html(filename)
         mock_response = MagicMock()
         mock_response.text = html_text
+        mock_response.content = mock_response.text.encode("utf-8")
         mock_response.encoding = "EUC-JP"
         responses.append(mock_response)
 

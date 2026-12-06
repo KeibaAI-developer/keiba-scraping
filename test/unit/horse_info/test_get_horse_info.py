@@ -322,6 +322,7 @@ def test_max_page_num_boundary_values(birth_num_text: str, expected_pages: int) 
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = pager_html
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
@@ -342,6 +343,7 @@ def test_no_table_raises_parse_error() -> None:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = no_table_html
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
@@ -376,6 +378,7 @@ def test_insufficient_td_columns_raises_parse_error() -> None:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = insufficient_columns_html
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
@@ -431,6 +434,7 @@ def _create_scraper_with_html(html_text: str) -> HorseInfoScraper:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = html_text
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
