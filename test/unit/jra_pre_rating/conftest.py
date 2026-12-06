@@ -59,6 +59,7 @@ def create_scraper_with_mock(html_text: str) -> tuple[JraPreRatingScraper, Magic
     """
     response = MagicMock()
     response.text = html_text
+    response.content = response.text.encode("utf-8")
     response.headers = {}
     response.apparent_encoding = "utf-8"
     mock_session = MagicMock()

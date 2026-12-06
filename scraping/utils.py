@@ -27,6 +27,12 @@ if TYPE_CHECKING:
 
 # headless ChromeのUser-Agentに含まれる製品名
 _HEADLESS_CHROME = "HeadlessChrome"
+# HTMLの文字コード宣言を探す本文の先頭のバイト数（HTML仕様の事前走査と同じ範囲）
+_META_CHARSET_SCAN_BYTES = 1024
+# <meta charset="..."> と、http-equiv の content 内の charset=... の両方に一致する
+_META_CHARSET_PATTERN = re.compile(
+    rb"<meta[^>]*?charset\s*=\s*[\"']?\s*([A-Za-z0-9._:-]+)", re.IGNORECASE
+)
 
 
 def judge_turf_dirt(turf_dirt_text: str) -> str:
@@ -120,13 +126,15 @@ def extract_id_from_td(td_element: Tag, id_pattern: str, logger: logging.Logger)
 def resolve_response_encoding(response: "Response") -> str | None:
     """レスポンスのデコードに使うエンコーディングを決定する
 
-    Content-Typeヘッダのcharset指定を優先し、指定が無い場合のみ本文から推定する。
+    Content-Typeヘッダのcharset指定、本文の先頭にあるmetaタグのcharset指定、本文からの推定の
+    順に採用する。
     requestsはcharsetを持たない ``text/*`` にISO-8859-1を既定値として設定し、
     明示指定と区別できなくなるため、``response.encoding`` ではなく
     Content-Typeヘッダを直接解析してcharsetの有無を判定する。
 
     netkeibaはrace配下がUTF-8をヘッダで通知する一方、db配下とJRAはcharsetを
     通知せずそれぞれEUC-JP、Shift_JISを返すため、両者を区別せず扱える。
+    本文からの推定は誤ることがあるため、metaタグで宣言された文字コードを推定より優先する。
 
     Args:
         response (Response): requestsのレスポンス
@@ -139,6 +147,9 @@ def resolve_response_encoding(response: "Response") -> str | None:
     header_encoding = content_type.get_content_charset()
     if header_encoding is not None:
         return header_encoding
+    meta_match = _META_CHARSET_PATTERN.search(response.content[:_META_CHARSET_SCAN_BYTES])
+    if meta_match is not None:
+        return meta_match.group(1).decode("ascii")
     return response.apparent_encoding
 
 

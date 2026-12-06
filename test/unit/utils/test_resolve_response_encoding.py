@@ -110,6 +110,55 @@ def test_falls_back_to_detection_when_content_type_is_absent() -> None:
 
 
 # ---------------------------------------------------------------------------
+# 正常系: ヘッダにcharsetが無く、本文にmetaタグの文字コード宣言がある場合
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "meta_tag, expected",
+    [
+        ('<meta charset="Shift_JIS">', "shift_jis"),
+        ("<META CHARSET=euc-jp>", "euc-jp"),
+        ('<meta http-equiv="Content-Type" content="text/html; charset=EUC-JP">', "euc-jp"),
+    ],
+    ids=["charset_attribute", "uppercase_without_quotes", "http_equiv"],
+)
+def test_uses_meta_charset_when_header_has_no_charset(meta_tag: str, expected: str) -> None:
+    """ヘッダにcharsetが無ければ、本文の先頭のmetaタグの文字コード宣言を採用すること"""
+    html = f"<html><head>{meta_tag}</head>" + SAMPLE_TEXT
+    response = _build_response(html.encode(expected), "text/html")
+
+    result = resolve_response_encoding(response)
+
+    assert result is not None
+    assert result.lower() == expected
+    response.encoding = result
+    assert response.text == html
+
+
+def test_header_charset_takes_priority_over_meta_charset() -> None:
+    """ヘッダとmetaタグの両方にcharsetがあれば、ヘッダの指定を採用すること"""
+    html = '<html><head><meta charset="EUC-JP"></head>' + SAMPLE_TEXT
+    response = _build_response(html.encode("utf-8"), "text/html; charset=UTF-8")
+
+    result = resolve_response_encoding(response)
+
+    assert result is not None
+    assert result.lower() == "utf-8"
+
+
+def test_ignores_meta_charset_after_first_1024_bytes() -> None:
+    """本文の先頭1024バイトより後ろのmetaタグは見ずに、本文から推定すること"""
+    html = SAMPLE_TEXT + '<meta charset="EUC-JP">'
+    body = html.encode("utf-8")
+    assert body.index(b"<meta") >= 1024
+    response = _build_response(body, "text/html")
+
+    result = resolve_response_encoding(response)
+
+    assert result is not None
+    assert result.lower() == "utf-8"
+
+
+# ---------------------------------------------------------------------------
 # 準正常系: 本文が空の場合
 # ---------------------------------------------------------------------------
 def test_empty_body_does_not_raise() -> None:

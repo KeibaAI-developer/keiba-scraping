@@ -470,6 +470,7 @@ def _create_scraper_with_html(html_text: str) -> RaceListScraper:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = html_text
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 

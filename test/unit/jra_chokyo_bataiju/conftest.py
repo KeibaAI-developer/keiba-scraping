@@ -48,6 +48,7 @@ def make_response(html_text: str) -> MagicMock:
     """
     response = MagicMock()
     response.text = html_text
+    response.content = response.text.encode("utf-8")
     response.headers = {}
     response.apparent_encoding = "utf-8"
     return response

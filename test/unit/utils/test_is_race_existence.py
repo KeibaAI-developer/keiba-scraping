@@ -20,6 +20,7 @@ def test_returns_true_when_table_exists() -> None:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = html_with_table
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
@@ -37,6 +38,7 @@ def test_returns_false_when_no_table() -> None:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = html_without_table
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
@@ -50,6 +52,7 @@ def test_returns_false_when_empty_html() -> None:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = ""
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
@@ -69,6 +72,7 @@ def test_uses_custom_config() -> None:
     mock_session = MagicMock()
     mock_response = MagicMock()
     mock_response.text = html_with_table
+    mock_response.content = mock_response.text.encode("utf-8")
     mock_response.encoding = "EUC-JP"
     mock_session.get.return_value = mock_response
 
