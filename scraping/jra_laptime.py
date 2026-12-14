@@ -36,8 +36,6 @@ _DECIMAL_PATTERN = re.compile(r"^\d+\.\d$")
 _TIME_PATTERN = re.compile(r"^(\d+):(\d{2}\.\d)$")
 # 着順・馬番の値
 _INTEGER_PATTERN = re.compile(r"^\d+$")
-# 最高速度の値の下に添えられる単位
-_SPEED_UNIT = "km/h"
 # 馬番の列の見出しに含まれる文字
 _UMABAN_HEADER_MARK = "番"
 # 走破タイム・前半3F・1000m通過・上がり4F・上がり3F・上がり2F・前半最高速度・後半最高速度のうち、
@@ -429,11 +427,8 @@ def _read_row(
     Raises:
         ParseError: 値が読み取れない場合
     """
-    row_boxes = [
-        b
-        for b in boxes
-        if abs(b.cy - cy) < grid.row_half_height and b.text != _SPEED_UNIT and b.text
-    ]
+    in_row = [b for b in boxes if abs(b.cy - cy) < grid.row_half_height and b.text]
+    row_boxes = [b for b in in_row if not _is_unit(b, in_row)]
     last = grid.lap_headers[-1]
     half_pitch = grid.lap_pitch / 2
     rank = _read_integer(engine, image, row_boxes, grid, grid.rank_cx, cy)
@@ -462,6 +457,22 @@ def _read_row(
         for column, box in zip(JRA_LAPTIME_TRAILING_COLUMNS, trailing_boxes, strict=True)
     ]
     return [rank, umaban, *laps, *trailing]
+
+
+def _is_unit(box: _Box, row_boxes: Sequence[_Box]) -> bool:
+    """最高速度の値の下に添えられた単位（「km/h」）かどうか
+
+    単位はOCRが「y/y」などと読み違えることがあるため、文字列ではなく位置で見分ける。
+    同じ行で横の範囲が重なり、縦の中心が上にある文字列があれば単位とする。
+
+    Args:
+        box (_Box): 見分ける文字列
+        row_boxes (Sequence[_Box]): 同じ行の文字列
+
+    Returns:
+        bool: 単位なら True
+    """
+    return any(other.x0 < box.x1 and box.x0 < other.x1 and other.cy < box.cy for other in row_boxes)
 
 
 def _read_integer(
