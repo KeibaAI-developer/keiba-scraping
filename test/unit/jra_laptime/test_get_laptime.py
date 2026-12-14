@@ -101,6 +101,14 @@ def test_get_laptime_trailing_values(laptime: pd.DataFrame, rank: int) -> None:
     assert row.tolist() == _EXPECTED_TRAILING[rank]
 
 
+def test_get_laptime_misread_speed_unit(laptime: pd.DataFrame) -> None:
+    """最高速度の単位を読み違えても、読み違えない場合と同じ値になること"""
+    scraper, _ = create_scraper_with_mock(load_pdf(FIXTURE_JC_2026))
+    with patch("scraping.jra_laptime.RapidOCR", return_value=_AlteredOcr("km/h", "y/y")):
+        misread = scraper.get_laptime()
+    pd.testing.assert_frame_equal(misread, laptime)
+
+
 # 準正常系
 @pytest.mark.parametrize("status_code", [403, 404])
 def test_get_laptime_pdf_not_found(status_code: int) -> None:
